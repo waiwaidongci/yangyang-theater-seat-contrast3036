@@ -16,6 +16,17 @@ def publication(run_id):
         review = reviews.retrieve(conn, run_id)
     if review is None or review["verdict"] != Verdict.APPROVE:
         raise Problem(409, "release_not_approved", "Publication requires reviewer approval.")
+    if run.get("superseded_at") is not None:
+        # A later calibration correction changed the basis.  The frozen report
+        # remains readable via GET /api/runs/{id}; the old fit stops serving
+        # new handoffs until a recalculated run is approved.
+        raise Problem(
+            409, "handoff_superseded",
+            "This fit was superseded by a later calibration correction; recalculate and obtain approval.",
+            details={"superseded_at": run["superseded_at"].isoformat() if hasattr(run["superseded_at"], "isoformat") else str(run["superseded_at"]),
+                     "superseded_reason": run.get("superseded_reason"),
+                     "recalculation_endpoint": f"/api/runs/{run_id}/recalculate"},
+        )
     return {
         "release_id": run_id,
         "resource": RESOURCE,
@@ -24,6 +35,8 @@ def publication(run_id):
         "handoff": run["report"]["handoff"],
         "diagnostics": run["report"]["diagnostics"],
         "artifact": run["report"]["artifact"],
+        "lineage": run["report"].get("lineage", []),
+        "basis": run["report"].get("basis", {}),
         "review": review,
     }
 

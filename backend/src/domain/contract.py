@@ -9,8 +9,10 @@ TEAM = '巡演团队的三人声场联调组'
 WORKFLOW = '卸车后按座区登记语音清晰度，前沿、中场、后沿和侧楼层各有缺席测点。原表以任意基准区比较，基线一换差值命名就错，房间衰减对后区的作用又被主效应掩盖。'
 DOWNSTREAM = '交接 Helmert 座区对比、混响交互项、各区与前序座区的平均差和稀疏测点复核名单。'
 RESOURCE = 'seat-speech-probes'
+CALIBRATION_RESOURCE = 'calibrations'
 SAMPLE_FILE = 'tour-venue-speech-v25.csv'
 MIN_ROWS = 35
+MAX_MERGE_BATCHES = 20
 
 
 PRIMARY_OUTPUT = 'zone_mean_gap_db'
@@ -22,6 +24,16 @@ class Observation(BaseModel):
     seat_zone: str = Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9._-]+$")
     decay_s: float = Field(ge=0.1, le=8)
     clarity_db: float = Field(ge=-30, le=40)
+    # Instrument (台) that produced the point; late calibration records key on
+    # this identity to apply the instrument's fixed clarity bias.  Optional so
+    # the original demo batch and legacy single-batch imports keep working.
+    instrument_id: str | None = Field(default=None, min_length=1, max_length=48,
+                                      pattern=r"^[A-Za-z0-9._-]+$")
+    # Accepted wire aliases for older sheets; normalized to instrument_id.
+    device_id: str | None = Field(default=None, min_length=1, max_length=48,
+                                  pattern=r"^[A-Za-z0-9._-]+$")
+    meter_id: str | None = Field(default=None, min_length=1, max_length=48,
+                                 pattern=r"^[A-Za-z0-9._-]+$")
 
 
 class Parameters(BaseModel):

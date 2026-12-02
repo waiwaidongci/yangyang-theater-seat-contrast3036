@@ -22,6 +22,12 @@ def decide(run_id, actor_id, data):
             if existing["verdict"] == data.verdict and existing["note"] == data.note:
                 return existing
             raise Problem(409, "review_finalized", "This run already has a final review.")
+        if run.get("superseded_at") is not None:
+            raise Problem(
+                409, "run_superseded",
+                "This fit was superseded by a calibration correction. Recalculate and review the new run.",
+                details={"superseded_reason": run.get("superseded_reason")},
+            )
         if run["state"] != RunState.SUCCEEDED:
             raise Problem(409, "run_not_complete", "Review requires a successful run.")
         if data.verdict == Verdict.APPROVE and not run["report"]["handoff"]["eligible"]:

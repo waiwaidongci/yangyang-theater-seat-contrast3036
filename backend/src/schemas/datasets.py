@@ -19,6 +19,8 @@ class DatasetItem(BaseModel):
     checksum: str
     row_count: int
     created_at: datetime
+    state: str = "active"
+    archived_at: datetime | None = None
 
 
 class DatasetDetail(DatasetItem):

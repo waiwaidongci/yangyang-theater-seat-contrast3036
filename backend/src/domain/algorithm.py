@@ -59,6 +59,16 @@ def evaluate(rows, params):
             "zone_order": list(ZONES), "zone_counts": {zone: counts[zone] for zone in ZONES},
             "contrast_weights": {zone: dict(zip(CONTRASTS, map(number, coding[i]))) for i, zone in enumerate(ZONES)},
             "baseline_decay_seconds": number(baseline_decay),
+            # Raw fitted terms so a merged run can be checked against the
+            # one-shot fit on the corrected pooled table.  Feature order is
+            # [Helmert contrasts (3), centered decay (1), interactions (3)].
+            "contrast_coefficients": {key: number(model.coef_[i]) for i, key in enumerate(CONTRASTS)},
+            "decay_coefficient": number(model.coef_[len(CONTRASTS)]),
+            "interaction_coefficients": {
+                key: number(model.coef_[len(CONTRASTS) + 1 + i])
+                for i, key in enumerate(CONTRASTS)
+            },
+            "ridge_alpha": 0.25,
             "reference_clarity_by_zone": {zone: number(zone_baselines[INDEX[zone]]) for zone in observed_zones},
             "review_residual_db": number(review_gap), "minimum_zone_size": params.minimum_zone_size,
         },

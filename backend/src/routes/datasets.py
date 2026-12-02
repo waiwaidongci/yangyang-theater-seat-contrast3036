@@ -14,6 +14,9 @@ from src.services import datasets
 
 router = APIRouter(prefix=f"/{RESOURCE}", tags=["Observation batches"])
 
+# Compatibility alias for callers that address batches as /api/datasets.
+alias_router = APIRouter(prefix="/datasets", tags=["Observation batches"])
+
 
 @router.get("", response_model=list[DatasetItem])
 def list_batches(
@@ -34,3 +37,24 @@ def ingest(data: DatasetInput, user=Depends(require(Role.ANALYST))):
 @router.get("/{dataset_id}", response_model=DatasetDetail)
 def inspect(dataset_id: UUID, _user=Depends(current_user)):
     return datasets.detail(dataset_id)
+
+
+@router.post("/{dataset_id}/archive", response_model=DatasetDetail)
+def archive_batch(dataset_id: UUID, user=Depends(require(Role.ANALYST))):
+    """Archive a venue batch and purge its live per-point original table."""
+    if not write_allowed(f"archive:{user['id']}", 30):
+        raise Problem(429, "archive_limited", "Archive quota reached.")
+    return datasets.archive(dataset_id, user["id"])
+
+
+@router.delete("/{dataset_id}/archive", response_model=DatasetDetail)
+def archive_batch_delete(dataset_id: UUID, user=Depends(require(Role.ANALYST))):
+    """DELETE alias for the archive lifecycle action."""
+    if not write_allowed(f"archive:{user['id']}", 30):
+        raise Problem(429, "archive_limited", "Archive quota reached.")
+    return datasets.archive(dataset_id, user["id"])
+
+
+@alias_router.post("/{dataset_id}/archive", response_model=DatasetDetail)
+def archive_batch_alias(dataset_id: UUID, user=Depends(require(Role.ANALYST))):
+    return datasets.archive(dataset_id, user["id"])

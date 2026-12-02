@@ -7,17 +7,19 @@ from src.cache import write_allowed
 from src.enums import Role, RunState
 from src.errors import Problem
 from src.principal import current_user, require
-from src.schemas.runs import RunDetail, RunInput, RunItem
+from src.schemas.runs import RecalculateInput, RunDetail, RunInput, RunItem
 from src.services import runs
 
 
 router = APIRouter(prefix="/runs", tags=["Model runs"])
 
+_IdempotencyKey = Annotated[str | None, Header(alias="Idempotency-Key", min_length=1, max_length=96)]
+
 
 @router.post("", response_model=RunItem, status_code=202)
 def submit(
     data: RunInput,
-    key: Annotated[str | None, Header(alias="Idempotency-Key", min_length=1, max_length=96)] = None,
+    key: _IdempotencyKey = None,
     user=Depends(require(Role.ANALYST)),
 ):
     if not write_allowed(f"submit:{user['id']}", 20):
@@ -38,3 +40,17 @@ def list_runs(
 @router.get("/{run_id}", response_model=RunDetail)
 def detail(run_id: UUID, _user=Depends(current_user)):
     return runs.detail(run_id)
+
+
+@router.post("/{run_id}/recalculate", response_model=RunItem, status_code=202)
+def recalculate(
+    run_id: UUID,
+    data: RecalculateInput | None = None,
+    key: _IdempotencyKey = None,
+    user=Depends(require(Role.ANALYST)),
+):
+    """Queue a fresh fit over the original batches after a calibration correction."""
+    if not write_allowed(f"submit:{user['id']}", 20):
+        raise Problem(429, "run_limited", "Run quota reached.")
+    parameters = data.parameters if data is not None else None
+    return runs.recalculate(run_id, user["id"], parameters, key)

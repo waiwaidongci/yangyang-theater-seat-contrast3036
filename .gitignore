@@ -31,3 +31,6 @@ venv/
 target/
 *.o
 *.obj
+
+# 本地测试缓存
+.pytest_cache/
